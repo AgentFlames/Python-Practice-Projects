@@ -1,0 +1,394 @@
+{
+    "teachers": {
+        "aisling.deasy": {
+            "pin": 4329,
+            "subjects": [
+                "geography",
+                "history"
+            ]
+        },
+        "john.murphy": {
+            "pin": 1842,
+            "subjects": [
+                "maths"
+            ]
+        },
+        "sarah.oconnor": {
+            "pin": 7251,
+            "subjects": [
+                "english"
+            ]
+        },
+        "liam.byrne": {
+            "pin": 9038,
+            "subjects": [
+                "biology",
+                "chemistry"
+            ]
+        },
+        "emma.walsh": {
+            "pin": 6147,
+            "subjects": [
+                "physics",
+                "science"
+            ]
+        },
+        "noah.kelly": {
+            "pin": 5519,
+            "subjects": [
+                "computer science",
+                "graphics"
+            ]
+        },
+        "grace.ryan": {
+            "pin": 2674,
+            "subjects": [
+                "business studies",
+                "accounting"
+            ]
+        },
+        "ciaran.doyle": {
+            "pin": 8473,
+            "subjects": [
+                "engineering"
+            ]
+        },
+        "siobhan.flynn": {
+            "pin": 3985,
+            "subjects": [
+                "french",
+                "spanish"
+            ]
+        },
+        "niall.hayes": {
+            "pin": 2106,
+            "subjects": [
+                "art",
+                "music"
+            ]
+        }
+    },
+    "students": {
+        "amar.coolop": {
+            "age": 14,
+            "subjects": [
+                "maths",
+                "english",
+                "history",
+                "geography",
+                "science",
+                "engineering",
+                "graphics",
+                "computer science",
+                "spanish"
+            ],
+            "attendance": {},
+            "grades": {}
+        },
+        "jack.ryan": {
+            "age": 15,
+            "subjects": [
+                "maths",
+                "english",
+                "history",
+                "geography",
+                "biology",
+                "business studies",
+                "engineering",
+                "graphics",
+                "french"
+            ],
+            "attendance": {},
+            "grades": {}
+        },
+        "emma.smith": {
+            "age": 14,
+            "subjects": [
+                "maths",
+                "english",
+                "history",
+                "geography",
+                "chemistry",
+                "physics",
+                "computer science",
+                "art",
+                "spanish"
+            ],
+            "attendance": {},
+            "grades": {}
+        },
+        "liam.murphy": {
+            "age": 16,
+            "subjects": [
+                "maths",
+                "english",
+                "history",
+                "geography",
+                "biology",
+                "chemistry",
+                "accounting",
+                "business studies",
+                "irish"
+            ],
+            "attendance": {},
+            "grades": {}
+        },
+        "sophia.kelly": {
+            "age": 15,
+            "subjects": [
+                "maths",
+                "english",
+                "history",
+                "geography",
+                "science",
+                "physics",
+                "music",
+                "art",
+                "french"
+            ],
+            "attendance": {},
+            "grades": {}
+        },
+        "ethan.oconnor": {
+            "age": 14,
+            "subjects": [
+                "maths",
+                "english",
+                "history",
+                "geography",
+                "engineering",
+                "graphics",
+                "computer science",
+                "science",
+                "spanish"
+            ],
+            "attendance": {},
+            "grades": {}
+        },
+        "olivia.byrne": {
+            "age": 15,
+            "subjects": [
+                "maths",
+                "english",
+                "history",
+                "geography",
+                "biology",
+                "chemistry",
+                "business studies",
+                "accounting",
+                "german"
+            ],
+            "attendance": {},
+            "grades": {}
+        },
+        "daniel.flynn": {
+            "age": 16,
+            "subjects": [
+                "maths",
+                "english",
+                "history",
+                "geography",
+                "physics",
+                "computer science",
+                "engineering",
+                "graphics",
+                "japanese"
+            ],
+            "attendance": {},
+            "grades": {}
+        },
+        "chloe.doyle": {
+            "age": 14,
+            "subjects": [
+                "maths",
+                "english",
+                "history",
+                "geography",
+                "science",
+                "music",
+                "art",
+                "home economics",
+                "french"
+            ],
+            "attendance": {},
+            "grades": {}
+        },
+        "sean.hayes": {
+            "age": 15,
+            "subjects": [
+                "maths",
+                "english",
+                "history",
+                "geography",
+                "biology",
+                "engineering",
+                "graphics",
+                "computer science",
+                "irish"
+            ],
+            "attendance": {},
+            "grades": {}
+        },
+        
+        "owen.carroll": {
+        "age": 14,
+        "subjects": [
+            "maths",
+            "english",
+            "history",
+            "geography",
+            "science",
+            "business studies",
+            "accounting",
+            "computer science",
+            "spanish"
+        ],
+        "attendance": {},
+        "grades": {}
+    },
+    "ella.brennan": {
+        "age": 15,
+        "subjects": [
+            "maths",
+            "english",
+            "history",
+            "geography",
+            "biology",
+            "chemistry",
+            "art",
+            "music",
+            "french"
+        ],
+        "attendance": {},
+        "grades": {}
+    },
+    "conor.reilly": {
+        "age": 14,
+        "subjects": [
+            "maths",
+            "english",
+            "history",
+            "geography",
+            "physics",
+            "engineering",
+            "graphics",
+            "computer science",
+            "german"
+        ],
+        "attendance": {},
+        "grades": {}
+    },
+    "mia.keane": {
+        "age": 15,
+        "subjects": [
+            "maths",
+            "english",
+            "history",
+            "geography",
+            "science",
+            "home economics",
+            "art",
+            "music",
+            "irish"
+        ],
+        "attendance": {},
+        "grades": {}
+    },
+    "finn.gallagher": {
+        "age": 16,
+        "subjects": [
+            "maths",
+            "english",
+            "history",
+            "geography",
+            "biology",
+            "physics",
+            "engineering",
+            "graphics",
+            "spanish"
+        ],
+        "attendance": {},
+        "grades": {}
+    },
+    "ruby.nolan": {
+        "age": 14,
+        "subjects": [
+            "maths",
+            "english",
+            "history",
+            "geography",
+            "business studies",
+            "accounting",
+            "computer science",
+            "science",
+            "french"
+        ],
+        "attendance": {},
+        "grades": {}
+    },
+    "alex.power": {
+        "age": 15,
+        "subjects": [
+            "maths",
+            "english",
+            "history",
+            "geography",
+            "chemistry",
+            "biology",
+            "computer science",
+            "engineering",
+            "japanese"
+        ],
+        "attendance": {},
+        "grades": {}
+    },
+    "hannah.dunne": {
+        "age": 14,
+        "subjects": [
+            "maths",
+            "english",
+            "history",
+            "geography",
+            "science",
+            "art",
+            "music",
+            "home economics",
+            "spanish"
+        ],
+        "attendance": {},
+        "grades": {}
+    },
+    "ben.whelan": {
+        "age": 16,
+        "subjects": [
+            "maths",
+            "english",
+            "history",
+            "geography",
+            "physics",
+            "engineering",
+            "graphics",
+            "business studies",
+            "irish"
+        ],
+        "attendance": {},
+        "grades": {}
+    },
+    "zoe.mcgrath": {
+        "age": 15,
+        "subjects": [
+            "maths",
+            "english",
+            "history",
+            "geography",
+            "biology",
+            "chemistry",
+            "computer science",
+            "art",
+            "german"
+        ],
+        "attendance": {},
+        "grades": {}
+    }
+    }
+}
