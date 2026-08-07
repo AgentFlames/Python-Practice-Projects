@@ -196,3 +196,45 @@ def test_chain_depth_cap_terminates_a_pathological_loop(monkeypatch):
     monkeypatch.setattr(game.chance, "draw", lambda: loop_card)
     game.resolve(0, 9, depth=0)
     assert game.counts.sum() == engine.MAX_CHAIN_DEPTH + 1
+
+
+def jailed_game(**kwargs):
+    game = new_game(**kwargs)
+    game.send_to_jail(0)
+    game.counts[:] = 0          # clear the jailing so assertions are clean
+    return game
+
+
+def test_doubles_in_jail_exits_and_moves_without_a_bonus_reroll():
+    game = jailed_game(whites=[4, 4])
+    game._take_jail_turn(0)
+    assert game.in_jail[0] is False
+    assert game.jail_turns[0] == 0
+    assert game.positions[0] == 21          # 13 + 8
+    assert game.counts[21] == 1
+    assert game.rng.whites == []            # exactly one roll consumed
+
+
+def test_failed_jail_roll_records_no_landing():
+    game = jailed_game(whites=[2, 5])
+    game._take_jail_turn(0)
+    assert game.in_jail[0] is True
+    assert game.jail_turns[0] == 1
+    assert game.positions[0] == 13
+    assert game.counts.sum() == 0
+
+
+def test_third_failed_roll_moves_by_that_roll_anyway():
+    game = jailed_game(whites=[2, 5, 1, 3, 6, 2])
+    for _ in range(3):
+        game._take_jail_turn(0)
+    assert game.in_jail[0] is False
+    assert game.jail_turns[0] == 0
+    assert game.positions[0] == 21          # 13 + 6 + 2, the third roll
+    assert game.counts[21] == 1
+
+
+def test_jail_turns_never_roll_the_speed_die():
+    game = jailed_game(whites=[6, 6], speeds=[])
+    game._take_jail_turn(0)                 # would IndexError if speed rolled
+    assert game.positions[0] == 25

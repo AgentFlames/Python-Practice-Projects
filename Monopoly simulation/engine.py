@@ -129,3 +129,26 @@ class Game:
         else:
             raise ValueError(f"unknown card effect: {effect!r}")
         self.resolve(player, destination, depth + 1)
+
+    def roll_white(self):
+        return self.rng.randint(1, 6), self.rng.randint(1, 6)
+
+    def roll_speed(self):
+        return self.rng.choice(board.SPEED_DIE_FACES)
+
+    def _take_jail_turn(self, player):
+        """Assumption 8: white dice only, no speed die, no bonus reroll on
+        the way out. A failed roll produces no landing at all -- the jail
+        landing was already counted when the player was sent.
+        """
+        white_one, white_two = self.roll_white()
+        self.jail_turns[player] += 1
+        got_doubles = white_one == white_two
+        served_time = self.jail_turns[player] >= MAX_JAIL_TURNS
+        if got_doubles or served_time:
+            self.in_jail[player] = False
+            self.jail_turns[player] = 0
+            destination = move_forward(
+                self.positions[player], white_one + white_two
+            )
+            self.resolve(player, destination)
