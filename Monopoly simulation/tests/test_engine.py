@@ -318,3 +318,58 @@ def test_a_jailed_player_takes_a_jail_turn_instead():
     game.take_turn(0)
     assert game.in_jail[0] is True
     assert game.jail_turns[0] == 1
+
+
+def test_mr_monopoly_finds_the_next_unowned_purchasable_ahead():
+    game = new_game()
+    game.positions[0] = 0
+    assert game.mr_monopoly_hop(0) == 1     # Old Kent Road
+
+
+def test_mr_monopoly_skips_owned_spaces():
+    game = new_game()
+    game.positions[0] = 0
+    game.owner[1] = 2
+    game.owner[3] = 2
+    assert game.mr_monopoly_hop(0) == 4     # Elephant And Castle
+
+
+def test_mr_monopoly_includes_railroads_and_utilities():
+    """Assumption: all 37 purchasables are targets, not streets only."""
+    game = new_game()
+    game.positions[0] = 5                   # Income Tax
+    assert game.mr_monopoly_hop(0) == 6     # King's Cross Station, a railroad
+    game.positions[0] = 9                   # Chance
+    assert game.mr_monopoly_hop(0) == 10    # Gas Company, a utility
+
+
+def test_mr_monopoly_wraps_past_go():
+    game = new_game()
+    game.positions[0] = 51
+    assert game.mr_monopoly_hop(0) == 1
+
+
+def test_mr_monopoly_falls_back_to_rent_owed_when_all_are_owned():
+    """Assumption 4: next space ahead owned by a DIFFERENT player."""
+    game = new_game()
+    for idx in board.PURCHASABLE:
+        game.owner[idx] = 0
+    game.owner[24] = 3                      # only Vine Street owes rent
+    game.positions[0] = 0
+    assert game.mr_monopoly_hop(0) == 24
+
+
+def test_mr_monopoly_returns_none_when_the_player_owns_everything():
+    game = new_game()
+    for idx in board.PURCHASABLE:
+        game.owner[idx] = 0
+    game.positions[0] = 0
+    assert game.mr_monopoly_hop(0) is None
+
+
+def test_mr_monopoly_hop_does_not_move_or_count_by_itself():
+    game = new_game()
+    game.positions[0] = 0
+    game.mr_monopoly_hop(0)
+    assert game.positions[0] == 0
+    assert game.counts.sum() == 0

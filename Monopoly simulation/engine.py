@@ -154,7 +154,25 @@ class Game:
             self.resolve(player, destination)
 
     def mr_monopoly_hop(self, player):
-        return None     # Task 10
+        """Assumption 4: the next unowned purchasable ahead; failing that, the
+        next one ahead owned by a DIFFERENT player ("rent owed"). Returns None
+        when the player owns everything ahead, in which case there is no hop.
+
+        Returns a destination only -- resolve() does the moving, the counting,
+        and the ownership assignment.
+        """
+        position = self.positions[player]
+        for offset in range(1, board.NUM_SPACES + 1):
+            candidate = (position + offset) % board.NUM_SPACES
+            if (candidate in board.PURCHASABLE_SET
+                    and self.owner[candidate] == UNOWNED):
+                return candidate
+        for offset in range(1, board.NUM_SPACES + 1):
+            candidate = (position + offset) % board.NUM_SPACES
+            if (candidate in board.PURCHASABLE_SET
+                    and self.owner[candidate] != player):
+                return candidate
+        return None
 
     def bus_hop(self, player):
         return None     # Task 11
