@@ -373,3 +373,47 @@ def test_mr_monopoly_hop_does_not_move_or_count_by_itself():
     game.mr_monopoly_hop(0)
     assert game.positions[0] == 0
     assert game.counts.sum() == 0
+
+
+def test_bus_take_ticket_branch_decrements_the_pool_and_does_not_move():
+    """Assumption 6, heads: tickets are not banked, so taking one is a no-op."""
+    game = new_game(randoms=[0.1])
+    game.positions[0] = 0
+    assert game.bus_hop(0) is None
+    assert game.bus_tickets_left == 15
+    assert game.positions[0] == 0
+
+
+def test_bus_move_branch_goes_to_the_nearest_card_space_ahead():
+    game = new_game(randoms=[0.9])
+    game.positions[0] = 0
+    assert game.bus_hop(0) == 2             # Community Chest
+    assert game.bus_tickets_left == 16
+
+
+def test_bus_move_branch_wraps_past_go():
+    game = new_game(randoms=[0.9])
+    game.positions[0] = 47
+    assert game.bus_hop(0) == 2
+
+
+def test_bus_never_selects_the_card_space_it_is_standing_on():
+    game = new_game(randoms=[0.9])
+    game.positions[0] = 9                   # a Chance space
+    assert game.bus_hop(0) == 22
+
+
+def test_bus_forces_the_move_once_tickets_run_out():
+    """Assumption 6, exhausted: no coin flip at all."""
+    game = new_game(randoms=[])             # any random() call would IndexError
+    game.bus_tickets_left = 0
+    game.positions[0] = 0
+    assert game.bus_hop(0) == 2
+    assert game.bus_tickets_left == 0
+
+
+def test_bus_pool_is_per_game_and_depletes_to_zero():
+    game = new_game(randoms=[0.1] * 16)
+    for _ in range(16):
+        game.bus_hop(0)
+    assert game.bus_tickets_left == 0

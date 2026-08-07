@@ -175,7 +175,17 @@ class Game:
         return None
 
     def bus_hop(self, player):
-        return None     # Task 11
+        """Assumption 6.
+
+        While tickets remain, a genuine 50/50 flip: heads takes a ticket
+        (pool decrements, NO movement, because tickets are not banked in this
+        version), tails moves to the nearest card space ahead. Once the pool
+        is empty there is no flip at all -- the Bus always moves.
+        """
+        if self.bus_tickets_left > 0 and self.rng.random() < 0.5:
+            self.bus_tickets_left -= 1
+            return None
+        return nearest_ahead(self.positions[player], board.CARD_SPACE_SET)
 
     def take_turn(self, player):
         if self.in_jail[player]:
