@@ -4,7 +4,10 @@ Rule assumptions are numbered to match the Assumptions section of
 docs/superpowers/specs/2026-08-07-monopoly-landing-frequency-design.md
 """
 
+import random
 from collections import deque
+
+import numpy as np
 
 import board
 from board import NUM_SPACES
@@ -55,3 +58,52 @@ def nearest_ahead(pos, targets):
         if candidate in targets:
             return candidate
     return None
+
+
+class Game:
+    """One independent game. All state is per-game; nothing is shared."""
+
+    def __init__(self, seed=None, num_players=4, rng=None):
+        self.rng = rng if rng is not None else random.Random(seed)
+        self.num_players = num_players
+        self.positions = [0] * num_players
+        self.in_jail = [False] * num_players
+        self.jail_turns = [0] * num_players
+        # owner[idx] holds a PLAYER ID, not a bool: "rent is owed" means
+        # owned by somebody other than the mover (assumption 4).
+        self.owner = [UNOWNED] * board.NUM_SPACES
+        self.chance = Deck(board.CHANCE_CARDS, self.rng)
+        self.chest = Deck(board.COMMUNITY_CHEST_CARDS, self.rng)
+        self.bus_tickets_left = BUS_TICKETS_PER_GAME
+        self.counts = np.zeros(board.NUM_SLOTS, dtype=np.int64)
+
+    def send_to_jail(self, player):
+        """Forcible jailing. Increments slot 52 and never slot 13."""
+        self.positions[player] = board.JAIL_IDX
+        self.in_jail[player] = True
+        self.jail_turns[player] = 0
+        self.counts[board.IN_JAIL_SLOT] += 1
+
+    def resolve(self, player, pos, depth=0):
+        """Come to rest on `pos`: count it, claim it, apply its effect.
+
+        Assumption 7: only coming to rest counts; passing over never does.
+        Ownership is assigned here and nowhere else, so ordinary landings and
+        Mr. Monopoly hops can never diverge.
+        """
+        self.positions[player] = pos
+        self.counts[pos] += 1
+        if pos in board.PURCHASABLE_SET and self.owner[pos] == UNOWNED:
+            self.owner[pos] = player
+        if depth >= MAX_CHAIN_DEPTH:
+            return
+        kind = board.BOARD[pos]["type"]
+        if kind == "chance":
+            self._apply_card(player, self.chance.draw(), depth)
+        elif kind == "community_chest":
+            self._apply_card(player, self.chest.draw(), depth)
+        elif kind == "corner_go_to_jail":
+            self.send_to_jail(player)
+
+    def _apply_card(self, player, card, depth):
+        raise NotImplementedError   # Task 7

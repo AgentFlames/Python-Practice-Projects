@@ -4,6 +4,7 @@ import pytest
 
 import board
 import engine
+from conftest import ScriptedRNG
 
 
 def test_deck_cycles_rather_than_resampling():
@@ -61,3 +62,70 @@ def test_nearest_ahead_never_returns_the_current_space():
 
 def test_nearest_ahead_returns_none_when_no_targets():
     assert engine.nearest_ahead(0, frozenset()) is None
+
+
+def new_game(**kwargs):
+    return engine.Game(seed=0, num_players=4, rng=ScriptedRNG(**kwargs))
+
+
+def test_initial_state():
+    game = new_game()
+    assert game.positions == [0, 0, 0, 0]
+    assert game.in_jail == [False] * 4
+    assert game.jail_turns == [0] * 4
+    assert game.owner == [engine.UNOWNED] * 52
+    assert game.bus_tickets_left == 16
+    assert game.counts.shape == (53,)
+    assert game.counts.sum() == 0
+
+
+def test_resolve_counts_the_landing_and_sets_position():
+    game = new_game()
+    game.resolve(0, 24)
+    assert game.positions[0] == 24
+    assert game.counts[24] == 1
+    assert game.counts.sum() == 1
+
+
+def test_landing_on_jail_normally_is_just_visiting():
+    """Slot 13, not slot 52."""
+    game = new_game()
+    game.resolve(0, 13)
+    assert game.counts[13] == 1
+    assert game.counts[52] == 0
+    assert game.in_jail[0] is False
+
+
+def test_send_to_jail_uses_slot_52_only():
+    game = new_game()
+    game.send_to_jail(2)
+    assert game.in_jail[2] is True
+    assert game.positions[2] == 13
+    assert game.jail_turns[2] == 0
+    assert game.counts[52] == 1
+    assert game.counts[13] == 0
+
+
+def test_landing_on_go_to_jail_counts_both_slots():
+    """Landing on idx 39 is a real landing AND a jailing."""
+    game = new_game()
+    game.resolve(0, 39)
+    assert game.counts[39] == 1
+    assert game.counts[52] == 1
+    assert game.in_jail[0] is True
+    assert game.positions[0] == 13
+
+
+def test_first_player_to_land_claims_the_property():
+    game = new_game()
+    game.resolve(1, 24)     # Vine Street
+    assert game.owner[24] == 1
+    game.resolve(3, 24)     # a later visitor does not take it over
+    assert game.owner[24] == 1
+
+
+def test_non_purchasable_spaces_are_never_owned():
+    game = new_game()
+    for idx in (0, 5, 13, 26, 14, 47, 50):
+        game.resolve(0, idx)
+        assert game.owner[idx] == engine.UNOWNED, idx
