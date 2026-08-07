@@ -2,8 +2,9 @@
 
 **Last updated:** 2026-08-07
 **Branch:** `monopoly-sim` (branched from `main` at `b6178cb`)
-**State:** Foundations complete and tested. **The simulator does not run yet** — the engine's
-turn logic, the CLI, and the charts are not built. 4 of 15 implementation tasks are done.
+**State:** **Complete.** All 15 implementation tasks are done and committed, all 78 tests pass,
+and the simulator runs end to end: `.venv/bin/python main.py --games 1000 --turns 200` prints a
+ranked table and writes a CSV plus three charts in about 4 seconds.
 
 ---
 
@@ -56,13 +57,13 @@ All the game's data plus the lookups derived from it. Contains:
 **Responsibility:** be the single file anyone edits to change the game. It contains no
 functions and no classes, on purpose.
 
-**Connections:** imported by `engine.py` and (once built) `viz.py`. It imports nothing from
+**Connections:** imported by `engine.py`, `main.py`, and `viz.py`. It imports nothing from
 the project. The engine reads cards *only* through `effect` / `target` / `amount` and never
 touches `id` or `desc` — that is the seam that lets someone drop in verified Mega Edition
 card text later without changing a line of engine code.
 
-#### `engine.py` — 31 lines so far — **the simulation**
-Currently holds only the foundations:
+#### `engine.py` — 247 lines — **the simulation**
+Everything that moves a player:
 
 - Constants `MAX_CHAIN_DEPTH = 8`, `MAX_JAIL_TURNS = 3`, `BUS_TICKETS_PER_GAME = 16`,
   `UNOWNED = -1`.
@@ -70,20 +71,57 @@ Currently holds only the foundations:
   `popleft()`, drawn card appended to the back, so a 16-card deck cycles with period 16.
   Draws are deliberately **not** independent samples. It copies the incoming list so it never
   mutates `board.CHANCE_CARDS`.
+- `move_forward`, `move_back`, `nearest_ahead` — pure module-level functions handling
+  wraparound in both directions. `nearest_ahead` scans from `pos + 1`, so it never returns the
+  space the player is standing on.
+- `Game` — per-game state (`positions`, `in_jail`, `jail_turns`, `owner`, both decks, the
+  ticket pool, the `(53,)` counter) plus `send_to_jail`, `resolve`, `_apply_card`,
+  `roll_white`, `roll_speed`, `_take_jail_turn`, `mr_monopoly_hop`, `bus_hop`, `take_turn`.
+  `resolve` is the single place a landing is counted and a property is claimed, so ordinary
+  moves and bonus hops can never diverge.
+- `simulate_game(seed, num_players=4, num_turns=200)` — the per-game entry point, returning
+  the `(53,)` int64 vector. This is the exact signature `main.py` hands to `Pool.starmap`.
 
-Still to arrive here (Tasks 5–12): the movement helpers, the `Game` class, the turn loop, and
-`simulate_game`.
+**Connections:** imports `board`. Imported by `main.py`.
 
-**Connections:** imports `board`. Will be imported by `main.py`.
+#### `main.py` — 61 lines — **the CLI**
+`parse_args` (argparse, the flags listed in §6), `run` (builds one job per game, fans them
+across a `multiprocessing.Pool` or runs them inline when `--workers 1`, sums the vectors), and
+`main` (prints the totals, the top-10 table, and the eight group lines, then calls
+`viz.render_all`). Guarded by `if __name__ == "__main__":` — mandatory on macOS, where the
+spawn start method re-imports this module in every worker.
+
+#### `viz.py` — 250 lines — **aggregation and charts**
+`slot_rows`, `top_table`, `group_stats`, `write_csv`, then `board_position` (maps a board index
+onto the perimeter of a 14×14 grid), the three chart functions, and `render_all`. Group colours
+are semantic and must match the physical board; all other colour — surface, ink, hairline grid,
+the non-property grey, and the heatmap's single-hue blue ramp — comes from the `dataviz`
+skill's palette. Uses the `Agg` backend, so it never needs a display.
 
 #### `tests/test_board.py` — 70 lines, 8 tests
 Pins the board's structure: 52 sequential spaces, corner identities, the derived tuples,
 group sizes, the 53-slot name split, both decks being 16 cards, every card effect being one
 the engine handles, and the speed die's face distribution.
 
-#### `tests/test_engine.py` — 27 lines, 3 tests
-Currently covers only `Deck`: that it cycles rather than resamples, that its shuffle is
-RNG-determined, and that it doesn't mutate the source list. Grows with every engine task.
+#### `tests/test_engine.py` — 57 tests
+The bulk of the suite. `Deck` cycling, the movement primitives, initial state, landing
+resolution and the jail-slot split, ownership, all five card effects plus the chain-depth cap,
+jail turns, the turn loop (doubles, triples, three-doubles-to-jail), both bonus hops, and
+`simulate_game`'s determinism and conservation properties.
+
+#### `tests/conftest.py` — `ScriptedRNG`
+The test double that makes the turn logic testable exactly: it hands back predetermined white
+dice, speed faces, `random()` values, and `randrange()` values in order, and its `shuffle` is a
+deliberate no-op so decks stay in `board.py` order.
+
+#### `tests/test_main.py` — 4 tests
+Argument defaults and overrides, that `run` equals the sum of the individual games, and that
+the worker count does not change the result.
+
+#### `tests/test_viz.py` — 8 tests
+The aggregation rows, the ranked table, group stats, a CSV round-trip, the ring geometry, and
+that each chart writes a non-trivial PNG. Charts are verified as "produced a real file", not by
+pixel comparison.
 
 #### `tests/test_smoke.py` — 7 lines, 1 test
 Confirms numpy and matplotlib import — a scaffolding check that the venv is real.
@@ -115,9 +153,7 @@ design.
 
 ### Untracked / not part of the project
 
-- `main.py` — **exists but is empty (0 bytes) and is not tracked by git.** It is a leftover
-  from before the project started. Task 13 will fill it. Don't be misled by its presence.
-- `.venv/`, `__pycache__/`, `.pytest_cache/` — git-ignored.
+- `.venv/`, `__pycache__/`, `.pytest_cache/`, `results/` — git-ignored.
 - `../Practive/`, `../Practice/` — unrelated practice projects belonging to the repo owner,
   sitting in the parent directory with uncommitted changes. **Not part of this project.** The
   git repo root is the parent `Python/` folder, not this project folder, so always `git add`
@@ -133,7 +169,6 @@ board.py  (data only, imports nothing)
     |         +---> main.py   (argparse CLI, multiprocessing.Pool -> simulate_game)
     |                   |
     +-------> viz.py <--+      (aggregation, table, CSV, three charts)
-       (not yet built)
 ```
 
 Data flow at runtime: `main.py` builds one seed per game, fans them across a
@@ -145,9 +180,10 @@ a printed table, a CSV, and three PNGs.
 
 ## 3. Progress so far
 
-Tasks refer to `docs/superpowers/plans/2026-08-07-monopoly-landing-frequency.md`. Every task
-was implemented by a subagent, then independently reviewed for spec compliance and code
-quality before being marked complete. **All 12 tests currently pass.**
+Tasks refer to `docs/superpowers/plans/2026-08-07-monopoly-landing-frequency.md`. Tasks 1–4
+were implemented by a subagent and independently reviewed; Tasks 5–15 were implemented
+test-first in a single session, each one ending with its own tests passing and its own commit.
+**All 78 tests pass.**
 
 | Task | Description | Status | Commit |
 |---|---|---|---|
@@ -155,16 +191,31 @@ quality before being marked complete. **All 12 tests currently pass.**
 | 2 | `board.py` — 52 spaces + derived lookups | Done, review clean | `c7755cc` |
 | 3 | `board.py` — both card decks, speed die faces, `KNOWN_EFFECTS` | Done, review clean | `c0e13d4` |
 | 4 | `engine.py` — `Deck` cycling + constants | Done, review clean | `1654f2d` |
-| 5 | Movement primitives | **Not started — next up** | — |
-| 6–15 | See section 4 | Not started | — |
+| 5 | Movement primitives | Done | `308572e` |
+| 6 | Game state, landing resolution, ownership, jail slots | Done | `06e8399` |
+| 7 | Card effects + chain-depth cap | Done | `d3a0646` |
+| 8 | Jail turns | Done | `ec81e1e` |
+| 9 | Main turn loop | Done | `8b7bc54` |
+| 10 | Mr. Monopoly hop | Done | `5329ab0` |
+| 11 | Bus hop | Done | `d35b7b7` |
+| 12 | `simulate_game`, determinism, conservation | Done | `73b9ec5` |
+| 13 | CLI and multiprocessing | Done | `b49d5ee` |
+| 14 | Aggregation, ranked table, CSV | Done | `8ea3210` |
+| 15 | The three charts, wired into the CLI | Done | `6830fe9` |
 
 Two extra documentation commits sit alongside these: `075756c` added Appendix A to the spec
 (the plan told implementers to copy the board data "verbatim from the spec", but the data had
 never actually been written into the spec — a defect in the plan), and `a0e2241` repaired a
 markdown table that edit had split.
 
-Nothing is half-finished. Task 4 is committed and reviewed; Task 5 has not been started, so
-the working tree is clean with respect to this project.
+Nothing is half-finished, and the working tree is clean with respect to this project.
+
+One deliberate deviation from the plan's literal code, in Task 15: the plan's heatmap used
+matplotlib's `magma`, a multi-hue ramp, which the `dataviz` skill (which the plan's own Step 1
+requires) rules out for sequential encoding. It was replaced with a single-hue blue ramp from
+that skill's palette, and the chart chrome — surface, ink, hairline grid, non-property grey —
+came from the same source. The heatmap's cell labels flip between dark and light ink at 60% of
+the normalised colour scale so they stay legible at both ends of the ramp.
 
 A running ledger of task completions, review outcomes, and deferred minor findings lives at
 `../.superpowers/sdd/2026-08-07-monopoly-landing-frequency/progress.md`, alongside each
@@ -172,24 +223,43 @@ task's brief, implementer report, and review diff.
 
 ---
 
-## 4. What's left to build
+## 4. First results
 
-In order. Each task ends with its own tests passing and its own commit. Tasks 5–12 all add to
-`engine.py`; the plan contains the complete code for every one of them.
+From `.venv/bin/python main.py --games 1000 --turns 200` (seed 42, 4 players) —
+1,350,847 landings. Top of the table:
 
-| # | Task | What it adds |
-|---|---|---|
-| 5 | Movement primitives | `move_forward`, `move_back`, `nearest_ahead` — pure functions handling wraparound in both directions. `nearest_ahead` scans forward from `pos + 1`, so it never returns the space you're standing on. |
-| 6 | Game state & landing resolution | The `Game` class (positions, jail flags, `owner`, decks, ticket pool, the `(53,)` counter), `send_to_jail`, and `resolve` — which counts a landing, claims the property, and applies the space's effect. Also `tests/conftest.py` with `ScriptedRNG`, the test double that feeds predetermined dice. |
-| 7 | Card effects | `_apply_card` handling all five effects, plus the recursion cap that stops a pathological card chain looping forever. |
-| 8 | Jail turns | `roll_white`, `roll_speed`, `_take_jail_turn` — white dice only, no speed die, no bonus reroll on the way out, release on the third failed roll. |
-| 9 | Main turn loop | `take_turn` — the dice loop, triple detection, the doubles counter, three-doubles-to-jail. Lands `mr_monopoly_hop` / `bus_hop` as `None`-returning stubs so the loop is testable now; Tasks 10 and 11 fill them. |
-| 10 | Mr. Monopoly hop | Next unowned purchasable ahead; failing that, the next one ahead owned by a different player; failing that, no hop. |
-| 11 | Bus hop | The 50/50 ticket-vs-move coin flip while tickets remain, and the forced move once the pool is empty. |
-| 12 | `simulate_game` | The per-game entry point returning a `(53,)` vector, plus determinism and conservation tests. |
-| 13 | CLI & multiprocessing | `main.py` — argparse, `Pool.starmap` fan-out, summing the vectors. Needs the `if __name__ == "__main__":` guard or macOS's spawn start method will recurse. |
-| 14 | Aggregation, table, CSV | `viz.py` — `slot_rows`, `top_table`, `group_stats` (which reports both group totals *and* mean per property), `write_csv`. |
-| 15 | The three charts | Landings per space sorted descending and coloured by group; a two-panel group chart; and a board-shaped heatmap laying the 52 spaces on the perimeter of a 14×14 grid. Wires `viz` into `main.py`. |
+| # | Slot | Name | Group | Count | % |
+|---|---|---|---|---|---|
+| 1 | 43 | Community Chest | — | 51,558 | 3.82 |
+| 2 | 22 | Community Chest | — | 45,661 | 3.38 |
+| 3 | 27 | Strand | Red | 34,437 | 2.55 |
+| 4 | 6 | King's Cross Station | — | 34,345 | 2.54 |
+| 5 | 28 | Chance | — | 34,262 | 2.54 |
+| 6 | 9 | Chance | — | 34,110 | 2.53 |
+| 7 | 52 | In Jail (sent) | — | 32,784 | 2.43 |
+| 8 | 30 | Trafalgar Square | Red | 32,619 | 2.41 |
+
+By colour group, **Red wins on both measures** — 122,875 landings total and 30,719 per
+property, roughly 20% clear of the next group. Orange and DarkBlue follow on the per-property
+measure (25,370 and 25,844); Green is last (22,344). Brown and DarkBlue hold 3 properties to
+everyone else's 4, which is exactly why the group chart shows both panels.
+
+Read the card-space dominance with assumption 8 in mind (§5): the Bus ticket pool empties early
+and then forces a move to the nearest card space on every Bus face, which inflates slots 43, 22,
+28, 9, and 2 well above what a real game would produce. The relative ordering of the *streets*
+is the trustworthy part of this output.
+
+## 4b. Possible next work
+
+None of this is required — the project as specified is finished.
+
+- **Swap in verified Mega Edition card text and speed-die faces.** `board.py` alone; the engine
+  reads only `effect` / `target` / `amount`. This is the single change that would most improve
+  the numbers' fidelity.
+- **Bank bus tickets properly** (assumption 8), which would stop the card spaces from being
+  inflated.
+- **Confidence intervals.** Every game is independent, so per-game vectors could be kept rather
+  than summed, giving error bars on each slot instead of a single point estimate.
 
 ---
 
@@ -245,10 +315,6 @@ implementation site in `engine.py`.
 
 ## 6. How to run it
 
-> **Heads up:** Tasks 13–15 are not built, so `main.py` is still empty and there is nothing to
-> run end to end yet. The setup and test commands below work today; the simulation commands
-> are what will work once the remaining tasks land.
-
 ### Setup
 
 ```bash
@@ -262,14 +328,14 @@ python3 -m venv .venv
 Requires Python 3.14 (3.11+ should be fine). Everything runs through `.venv/bin/python` and
 `.venv/bin/pytest` — there is no `pip install -e .` and no package to install.
 
-### Run the tests (works now)
+### Run the tests
 
 ```bash
 .venv/bin/pytest -v          # all tests
-.venv/bin/pytest -q          # quiet; currently "12 passed"
+.venv/bin/pytest -q          # quiet; currently "78 passed"
 ```
 
-### Run the simulation (works after Task 13)
+### Run the simulation
 
 ```bash
 .venv/bin/python main.py                              # defaults: 100 games, 200 turns, 4 players
@@ -284,7 +350,7 @@ Flags: `--games` (default 100), `--turns` (200), `--players` (4), `--seed` (42),
 Runs are fully reproducible: game *i* uses `seed + i`, so the totals are byte-identical no
 matter how many worker processes are used.
 
-### View the output (works after Task 15)
+### View the output
 
 The table and per-group summary print straight to the terminal. Four files land in
 `--out-dir` (default `results/`, which is git-ignored):
@@ -298,8 +364,10 @@ The table and per-group summary print straight to the terminal. Four files land 
 
 Open them with `open results/*.png` on macOS.
 
-### Continuing the build
+### Changing it
 
-The plan document is the instruction set — work through Tasks 5 to 15 in order. Each task in
-it lists its files, the exact test code to write first, the exact implementation code, the
-command to run, and the commit to make. Task 5 is next.
+The build is finished, so the plan document is now history rather than an instruction set. For
+changes, the seams are: `board.py` for anything about the game itself (spaces, cards, speed
+die), `engine.py` for the rules, `viz.py` for the output. The eight numbered assumptions in
+§5 each appear as a comment at their implementation site, so grepping for `Assumption` in
+`engine.py` finds every judgement call in one pass.
