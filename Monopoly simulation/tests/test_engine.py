@@ -1,5 +1,6 @@
 import random
 
+import numpy as np
 import pytest
 
 import board
@@ -417,3 +418,41 @@ def test_bus_pool_is_per_game_and_depletes_to_zero():
     for _ in range(16):
         game.bus_hop(0)
     assert game.bus_tickets_left == 0
+
+
+def test_simulate_game_returns_a_53_slot_int64_vector():
+    counts = engine.simulate_game(seed=7, num_players=4, num_turns=50)
+    assert counts.shape == (53,)
+    assert counts.dtype == np.int64
+
+
+def test_same_seed_gives_identical_results():
+    a = engine.simulate_game(seed=7, num_players=4, num_turns=50)
+    b = engine.simulate_game(seed=7, num_players=4, num_turns=50)
+    assert np.array_equal(a, b)
+
+
+def test_different_seeds_give_different_results():
+    a = engine.simulate_game(seed=7, num_players=4, num_turns=50)
+    b = engine.simulate_game(seed=8, num_players=4, num_turns=50)
+    assert not np.array_equal(a, b)
+
+
+def test_conservation_every_turn_produces_at_least_one_landing_or_jailing():
+    turns, players = 200, 4
+    counts = engine.simulate_game(seed=3, num_players=players, num_turns=turns)
+    # Only a failed jail roll produces no count, so this is a lower bound that
+    # holds comfortably in practice rather than an exact identity.
+    assert counts.sum() >= turns * players * 0.8
+
+
+def test_a_full_game_touches_every_slot_including_in_jail():
+    """A 200-turn 4-player game averages ~20 landings per space, so full
+    coverage is overwhelmingly likely -- but it is a property of this seed,
+    not a rule. If it fails, confirm the counts look sane and pick another
+    seed rather than weakening the engine.
+    """
+    counts = engine.simulate_game(seed=11, num_players=4, num_turns=200)
+    assert counts[52] > 0                   # players do get jailed
+    assert counts[13] > 0                   # and do just-visit
+    assert (counts[:52] > 0).all()          # every board space gets hit

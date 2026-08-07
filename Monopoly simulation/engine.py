@@ -232,3 +232,16 @@ class Game:
 
             if self.in_jail[player] or white_one != white_two:
                 return
+
+
+def simulate_game(seed, num_players=4, num_turns=200):
+    """Run one independent game and return its (53,) landing counts.
+
+    Seeded per game so results are byte-identical regardless of how the work
+    is distributed across worker processes.
+    """
+    game = Game(seed=seed, num_players=num_players)
+    for _ in range(num_turns):
+        for player in range(num_players):
+            game.take_turn(player)
+    return game.counts
