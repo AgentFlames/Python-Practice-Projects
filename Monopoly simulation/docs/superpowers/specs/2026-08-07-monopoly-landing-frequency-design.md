@@ -78,6 +78,11 @@ Per-game state:
 | `in_jail` | `bool[players]` | |
 | `jail_turns` | `int[players]` | Consecutive failed jail rolls |
 | `owner` | `int8[52]`, `-1` = unowned | Stores the **player id**, not a bool — a bool cannot express "rent owed to someone else" |
+
+**Ownership rule:** the first player to come to rest on any purchasable space claims it. This
+is assigned in exactly one place — inside `resolve`, on every landing — so that ordinary
+landings and Mr. Monopoly hops can never diverge. No price is paid and no rent is charged;
+ownership exists solely to make assumption 4 evaluable.
 | `chance`, `chest` | `deque[16]` | Shuffled at game start |
 | `bus_tickets_left` | `int`, starts 16 | Per-game pool |
 | `counts` | `int64[53]` | Output |
