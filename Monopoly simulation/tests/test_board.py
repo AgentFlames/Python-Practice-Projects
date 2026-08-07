@@ -44,3 +44,27 @@ def test_slot_names_split_jail():
     assert len(board.SLOT_NAMES) == 53
     assert board.SLOT_NAMES[13] == "Just Visiting"
     assert board.SLOT_NAMES[52] == "In Jail (sent)"
+
+
+def test_decks_have_16_cards_each():
+    assert len(board.CHANCE_CARDS) == 16
+    assert len(board.COMMUNITY_CHEST_CARDS) == 16
+
+
+def test_every_card_effect_is_one_the_engine_handles():
+    for deck in (board.CHANCE_CARDS, board.COMMUNITY_CHEST_CARDS):
+        for card in deck:
+            assert card["effect"] in board.KNOWN_EFFECTS, card
+            if card["effect"] == "advance_to":
+                assert 0 <= card["target"] < board.NUM_SPACES, card
+            if card["effect"] == "advance_to_nearest":
+                assert card["target"] in ("railroad", "utility"), card
+            if card["effect"] == "go_back":
+                assert card["amount"] > 0, card
+
+
+def test_speed_die_has_six_faces():
+    assert len(board.SPEED_DIE_FACES) == 6
+    assert board.SPEED_DIE_FACES.count(board.MR_M) == 2
+    assert board.SPEED_DIE_FACES.count(board.BUS) == 1
+    assert sorted(f for f in board.SPEED_DIE_FACES if isinstance(f, int)) == [1, 2, 3]

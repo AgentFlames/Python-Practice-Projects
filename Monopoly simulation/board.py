@@ -1,3 +1,15 @@
+"""Board and card data for Monopoly: The Mega Edition.
+
+THIS IS THE ONLY FILE TO EDIT when swapping in verified card text or
+adjusting the board. engine.py reads cards purely through their
+"effect" / "target" / "amount" fields and never looks at "id" or "desc",
+so replacing a deck wholesale requires no engine changes.
+
+CAVEAT: the Chance and Community Chest decks below are APPROXIMATED from
+standard Monopoly. They are NOT verified Mega Edition text. The speed die
+face layout is likewise an assumption.
+"""
+
 BOARD = [
     {"idx": 0,  "name": "GO",                   "type": "corner"},
     {"idx": 1,  "name": "Old Kent Road",         "type": "property", "group": "Brown",     "price": 60},
@@ -90,3 +102,53 @@ GROUP_MEMBERS = {
 # Slot 13 counts Just Visiting only; forcible jailings land in slot 52.
 SLOT_NAMES = [s["name"] for s in BOARD] + ["In Jail (sent)"]
 SLOT_NAMES[JAIL_IDX] = "Just Visiting"
+
+CHANCE_CARDS = [
+    {"id": 1,  "desc": "Advance to GO (collect £200)",                  "effect": "advance_to", "target": 0},
+    {"id": 2,  "desc": "Advance to Mayfair",                            "effect": "advance_to", "target": 49},
+    {"id": 3,  "desc": "Advance to Trafalgar Square",                   "effect": "advance_to", "target": 30},
+    {"id": 4,  "desc": "Advance to nearest Railroad (1)",               "effect": "advance_to_nearest", "target": "railroad"},
+    {"id": 5,  "desc": "Advance to nearest Railroad (2)",               "effect": "advance_to_nearest", "target": "railroad"},
+    {"id": 6,  "desc": "Advance to nearest Utility",                    "effect": "advance_to_nearest", "target": "utility"},
+    {"id": 7,  "desc": "Go back 3 spaces",                              "effect": "go_back", "amount": 3},
+    {"id": 8,  "desc": "Go directly to Jail",                           "effect": "go_to_jail"},
+    {"id": 9,  "desc": "Get Out of Jail Free",                          "effect": "noop"},
+    {"id": 10, "desc": "Take a trip to King's Cross Station",           "effect": "advance_to", "target": 6},
+    {"id": 11, "desc": "Take a walk on the Strand",                     "effect": "advance_to", "target": 27},
+    {"id": 12, "desc": "Bank pays you dividend of £50",                 "effect": "noop"},
+    {"id": 13, "desc": "Pay poor tax of £15",                           "effect": "noop"},
+    {"id": 14, "desc": "You have been elected Chairman — pay each player £50", "effect": "noop"},
+    {"id": 15, "desc": "Your building loan matures — collect £150",     "effect": "noop"},
+    {"id": 16, "desc": "All Tickets Expire",                            "effect": "noop"},
+]
+
+COMMUNITY_CHEST_CARDS = [
+    {"id": 1,  "desc": "Advance to GO (collect £200)",                  "effect": "advance_to", "target": 0},
+    {"id": 2,  "desc": "Bank error in your favour — collect £200",      "effect": "noop"},
+    {"id": 3,  "desc": "Doctor's fees — pay £50",                       "effect": "noop"},
+    {"id": 4,  "desc": "Go directly to Jail",                           "effect": "go_to_jail"},
+    {"id": 5,  "desc": "Holiday fund matures — collect £100",           "effect": "noop"},
+    {"id": 6,  "desc": "Income tax refund — collect £20",               "effect": "noop"},
+    {"id": 7,  "desc": "It's your birthday — collect £10 from each player", "effect": "noop"},
+    {"id": 8,  "desc": "Life insurance matures — collect £100",         "effect": "noop"},
+    {"id": 9,  "desc": "Pay hospital fees of £100",                     "effect": "noop"},
+    {"id": 10, "desc": "Pay school fees of £50",                        "effect": "noop"},
+    {"id": 11, "desc": "Receive £25 consultancy fee",                   "effect": "noop"},
+    {"id": 12, "desc": "You are assessed for street repairs",           "effect": "noop"},
+    {"id": 13, "desc": "You have won second prize in a beauty contest — collect £10", "effect": "noop"},
+    {"id": 14, "desc": "You inherit £100",                              "effect": "noop"},
+    {"id": 15, "desc": "Get Out of Jail Free",                          "effect": "noop"},
+    {"id": 16, "desc": "All Tickets Expire",                            "effect": "noop"},
+]
+
+# Speed die. ASSUMPTION: face layout not confirmed against the Mega rulebook.
+BUS = "BUS"
+MR_M = "MR_M"
+SPEED_DIE_FACES = [1, 2, 3, BUS, MR_M, MR_M]
+
+# The complete set of effects engine.py knows how to apply. If a new card
+# introduces an effect that is not in here, the engine raises rather than
+# silently ignoring it.
+KNOWN_EFFECTS = frozenset(
+    {"noop", "go_to_jail", "advance_to", "advance_to_nearest", "go_back"}
+)
