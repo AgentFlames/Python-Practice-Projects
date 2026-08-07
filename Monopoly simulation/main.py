@@ -7,6 +7,7 @@ from multiprocessing import Pool
 import numpy as np
 
 import board
+import viz
 from engine import simulate_game
 
 
@@ -45,7 +46,14 @@ def main():
     args = parse_args()
     total = run(args.games, args.turns, args.players, args.seed, args.workers)
     print(f"{total.sum():,} landings over {args.games:,} games "
-          f"x {args.turns} turns x {args.players} players")
+          f"x {args.turns} turns x {args.players} players\n")
+    print(viz.top_table(total, n=10))
+    print()
+    for row in viz.group_stats(total):
+        print(f"{row['group']:<10} total {row['total']:>10,}   "
+              f"mean/property {row['mean_per_property']:>10,.1f}")
+    viz.render_all(total, args.out_dir)
+    print(f"\nCharts and CSV written to {args.out_dir}/")
     return total
 
 

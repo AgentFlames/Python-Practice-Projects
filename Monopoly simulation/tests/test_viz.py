@@ -59,3 +59,39 @@ def test_write_csv_round_trips(tmp_path):
     assert rows[24]["name"] == "Vine Street"
     assert rows[24]["count"] == "500"
     assert rows[52]["name"] == "In Jail (sent)"
+
+
+import matplotlib
+matplotlib.use("Agg")       # headless backend, no display required
+
+
+def test_board_position_maps_52_spaces_onto_a_14x14_ring():
+    seen = {viz.board_position(idx) for idx in range(52)}
+    assert len(seen) == 52
+    assert viz.board_position(0) == (13, 13)    # GO, bottom-right
+    assert viz.board_position(13) == (13, 0)    # Jail, bottom-left
+    assert viz.board_position(26) == (0, 0)     # Free Parking, top-left
+    assert viz.board_position(39) == (0, 13)    # Go To Jail, top-right
+    for row, col in seen:
+        assert row in (0, 13) or col in (0, 13)  # every space is on the ring
+
+
+def test_each_chart_writes_a_png(tmp_path):
+    total = fake_total()
+    for name, fn in [
+        ("space.png", viz.chart_by_space),
+        ("group.png", viz.chart_by_group),
+        ("heat.png", viz.chart_board_heatmap),
+    ]:
+        path = tmp_path / name
+        fn(total, path)
+        assert path.exists()
+        assert path.stat().st_size > 5000
+
+
+def test_render_all_creates_the_directory_and_all_four_outputs(tmp_path):
+    out = tmp_path / "results"
+    viz.render_all(fake_total(), out)
+    for name in ("landings.csv", "landings_by_space.png",
+                 "landings_by_group.png", "board_heatmap.png"):
+        assert (out / name).exists(), name
