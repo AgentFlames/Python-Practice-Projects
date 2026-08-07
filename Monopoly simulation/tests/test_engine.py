@@ -129,3 +129,70 @@ def test_non_purchasable_spaces_are_never_owned():
     for idx in (0, 5, 13, 26, 14, 47, 50):
         game.resolve(0, idx)
         assert game.owner[idx] == engine.UNOWNED, idx
+
+
+def test_noop_card_leaves_the_player_where_they_landed():
+    game = new_game()
+    game._apply_card(0, {"effect": "noop"}, depth=0)
+    assert game.positions[0] == 0
+    assert game.counts.sum() == 0
+
+
+def test_advance_to_card_moves_and_counts():
+    game = new_game()
+    game.positions[0] = 9
+    game._apply_card(0, {"effect": "advance_to", "target": 30}, depth=0)
+    assert game.positions[0] == 30
+    assert game.counts[30] == 1
+
+
+def test_advance_to_nearest_railroad_from_each_chance_space():
+    for start, expected in [(9, 20), (28, 33), (46, 6)]:
+        game = new_game()
+        game.positions[0] = start
+        card = {"effect": "advance_to_nearest", "target": "railroad"}
+        game._apply_card(0, card, depth=0)
+        assert game.positions[0] == expected, start
+
+
+def test_advance_to_nearest_utility_from_each_chance_space():
+    for start, expected in [(9, 10), (28, 36), (46, 10)]:
+        game = new_game()
+        game.positions[0] = start
+        card = {"effect": "advance_to_nearest", "target": "utility"}
+        game._apply_card(0, card, depth=0)
+        assert game.positions[0] == expected, start
+
+
+def test_go_to_jail_card_uses_slot_52_and_does_not_recurse():
+    game = new_game()
+    game.positions[0] = 22
+    game._apply_card(0, {"effect": "go_to_jail"}, depth=0)
+    assert game.in_jail[0] is True
+    assert game.counts[52] == 1
+    assert game.counts[13] == 0
+
+
+def test_go_back_3_from_chance_46_chains_into_a_community_chest_draw():
+    """idx 46 - 3 = 43, a Community Chest space, which must itself draw."""
+    game = new_game()
+    game.positions[0] = 46
+    game._apply_card(0, {"effect": "go_back", "amount": 3}, depth=0)
+    assert game.counts[43] == 1
+
+
+def test_unknown_effect_raises_rather_than_silently_passing():
+    game = new_game()
+    with pytest.raises(ValueError, match="unknown card effect"):
+        game._apply_card(0, {"effect": "teleport_to_moon"}, depth=0)
+
+
+def test_chain_depth_cap_terminates_a_pathological_loop(monkeypatch):
+    """A deck of nothing but 'advance to a Chance space' would loop forever
+    without the cap. Depth 8 means at most 9 landings are recorded.
+    """
+    game = new_game()
+    loop_card = {"effect": "advance_to", "target": 9}   # 9 is a Chance space
+    monkeypatch.setattr(game.chance, "draw", lambda: loop_card)
+    game.resolve(0, 9, depth=0)
+    assert game.counts.sum() == engine.MAX_CHAIN_DEPTH + 1

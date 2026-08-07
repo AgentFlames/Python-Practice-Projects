@@ -106,4 +106,26 @@ class Game:
             self.send_to_jail(player)
 
     def _apply_card(self, player, card, depth):
-        raise NotImplementedError   # Task 7
+        """Apply a drawn card. Reads only `effect` / `target` / `amount`, so
+        swapping in real Mega card text needs no engine change.
+
+        Assumption 2 note: a jailing card returns without recursing, so it
+        increments slot 52 and never also slot 13.
+        """
+        effect = card["effect"]
+        if effect == "noop":
+            return
+        if effect == "go_to_jail":
+            self.send_to_jail(player)
+            return
+        if effect == "advance_to":
+            destination = card["target"]
+        elif effect == "advance_to_nearest":
+            targets = (board.RAILROAD_SET if card["target"] == "railroad"
+                       else board.UTILITY_SET)
+            destination = nearest_ahead(self.positions[player], targets)
+        elif effect == "go_back":
+            destination = move_back(self.positions[player], card["amount"])
+        else:
+            raise ValueError(f"unknown card effect: {effect!r}")
+        self.resolve(player, destination, depth + 1)
