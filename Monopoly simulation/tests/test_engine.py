@@ -238,3 +238,83 @@ def test_jail_turns_never_roll_the_speed_die():
     game = jailed_game(whites=[6, 6], speeds=[])
     game._take_jail_turn(0)                 # would IndexError if speed rolled
     assert game.positions[0] == 25
+
+
+def test_all_pips_moves_by_the_full_three_dice_sum():
+    game = new_game(whites=[3, 5], speeds=[2])
+    game.take_turn(0)
+    assert game.positions[0] == 10          # 0 + 3 + 5 + 2
+    assert game.counts[10] == 1
+
+
+def test_doubles_grants_another_roll_and_both_landings_count():
+    game = new_game(whites=[2, 2, 1, 4], speeds=[1, 3])
+    game.take_turn(0)
+    assert game.counts[5] == 1              # 0 + 2 + 2 + 1
+    assert game.counts[13] == 1             # 5 + 1 + 4 + 3, Just Visiting
+    assert game.counts[52] == 0
+    assert game.positions[0] == 13
+
+
+def test_three_doubles_goes_to_jail_without_moving_on_the_third():
+    """Assumption 1. The third roll's movement never happens.
+
+    Dice are chosen so no roll is accidentally a TRIPLE: the speed die value
+    must differ from the white pair, or the triple branch fires first.
+    """
+    game = new_game(whites=[4, 4, 5, 5, 6, 6], speeds=[2, 1, 1])
+    game.take_turn(0)
+    assert game.in_jail[0] is True
+    assert game.positions[0] == 13
+    assert game.counts[52] == 1
+    assert game.counts[13] == 0
+    assert game.counts[10] == 1             # first roll:  0 + 4 + 4 + 2
+    assert game.counts[21] == 1             # second roll: 10 + 5 + 5 + 1
+    assert game.counts.sum() == 3           # two landings plus the jailing
+
+
+def test_double_double_triple_does_not_jail():
+    """Rulebook: rolling doubles twice then a triple does NOT send you to
+    Jail. Guaranteed by checking for a triple before the doubles counter
+    (assumption 2). Rolls 1 and 2 (4-4-2, 5-5-1) are doubles but not triples;
+    roll 3 is 3-3-3, a genuine triple.
+    """
+    game = new_game(
+        whites=[4, 4, 5, 5, 3, 3], speeds=[2, 1, 3], randranges=[44]
+    )
+    game.take_turn(0)
+    assert game.in_jail[0] is False
+    assert game.counts[52] == 0
+    assert game.positions[0] == 44
+    assert game.counts[44] == 1
+    assert game.counts[10] == 1             # roll 1 landing still counted
+    assert game.counts[21] == 1             # roll 2 landing still counted
+    assert game.counts.sum() == 3
+
+
+def test_triple_teleports_and_ends_the_turn():
+    game = new_game(whites=[2, 2], speeds=[2], randranges=[37])
+    game.take_turn(0)
+    assert game.positions[0] == 37
+    assert game.counts[37] == 1
+    assert game.counts.sum() == 1
+    assert game.rng.whites == []            # no reroll despite the doubles
+
+
+def test_landing_on_go_to_jail_ends_the_turn_even_on_doubles():
+    """Start at 30 so 4 + 4 + 1 reaches idx 39; 4-4-1 is doubles, not a triple."""
+    game = new_game(whites=[4, 4], speeds=[1])
+    game.positions[0] = 30
+    game.take_turn(0)
+    assert game.in_jail[0] is True
+    assert game.counts[39] == 1
+    assert game.counts[52] == 1
+    assert game.rng.whites == []            # no reroll
+
+
+def test_a_jailed_player_takes_a_jail_turn_instead():
+    game = new_game(whites=[1, 2])
+    game.send_to_jail(0)
+    game.take_turn(0)
+    assert game.in_jail[0] is True
+    assert game.jail_turns[0] == 1

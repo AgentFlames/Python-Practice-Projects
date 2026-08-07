@@ -152,3 +152,55 @@ class Game:
                 self.positions[player], white_one + white_two
             )
             self.resolve(player, destination)
+
+    def mr_monopoly_hop(self, player):
+        return None     # Task 10
+
+    def bus_hop(self, player):
+        return None     # Task 11
+
+    def take_turn(self, player):
+        if self.in_jail[player]:
+            self._take_jail_turn(player)
+            return
+
+        doubles = 0
+        while True:
+            white_one, white_two = self.roll_white()
+            speed = self.roll_speed()
+
+            # Assumption 2: the triple check runs BEFORE the doubles counter,
+            # so a triple can never be the third double. `speed` is a string
+            # sentinel on Bus/Mr.M faces, so this equality can only hold when
+            # all three dice show the same value in {1, 2, 3}.
+            if white_one == white_two == speed:
+                self.resolve(player, self.rng.randrange(board.NUM_SPACES))
+                return                       # a triple always ends the turn
+
+            if white_one == white_two:
+                doubles += 1
+                if doubles == 3:
+                    # Assumption 1: jailed BEFORE moving.
+                    self.send_to_jail(player)
+                    return
+
+            position = self.positions[player]
+            if speed in (1, 2, 3):
+                self.resolve(
+                    player, move_forward(position, white_one + white_two + speed)
+                )
+            else:
+                self.resolve(player, move_forward(position, white_one + white_two))
+                if self.in_jail[player]:
+                    return                   # jailed on the first hop
+                # Assumption 5: at most one bonus hop per roll, and the hop
+                # cannot itself re-trigger Mr. Monopoly or the Bus.
+                if speed == board.MR_M:
+                    destination = self.mr_monopoly_hop(player)
+                else:
+                    destination = self.bus_hop(player)
+                if destination is not None:
+                    self.resolve(player, destination)
+
+            if self.in_jail[player] or white_one != white_two:
+                return
