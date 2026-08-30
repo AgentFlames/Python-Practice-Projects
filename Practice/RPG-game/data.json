@@ -1,0 +1,27 @@
+{
+    "player": {
+        "health": 120,
+        "class_type": "warrior",
+        "name": "warrior5000",
+        "attack": 18,
+        "max_health": 120,
+        "gold": 2,
+        "inventory": [
+            "health_potion",
+            "health_potion"
+        ],
+        "current_room": "dungeon",
+        "armour_upgrade": false,
+        "sword_upgrade": true
+    },
+    "map": {
+        "defeated_rooms": {
+            "forest": true,
+            "cave": true,
+            "village": null,
+            "swamp": true,
+            "ruins": true,
+            "dungeon": false
+        }
+    }
+}

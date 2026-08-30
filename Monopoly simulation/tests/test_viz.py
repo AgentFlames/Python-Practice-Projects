@@ -89,6 +89,26 @@ def test_each_chart_writes_a_png(tmp_path):
         assert path.stat().st_size > 5000
 
 
+def test_chart_group_intervals_writes_a_png(tmp_path):
+    import analysis
+    matrix = analysis.per_game_matrix(games=3, turns=20, players=4, seed=1,
+                                      workers=1)
+    path = tmp_path / "group_ci.png"
+    viz.chart_group_intervals(analysis.group_stats(matrix), path)
+    assert path.exists()
+    assert path.stat().st_size > 5000
+
+
+def test_chart_group_gaps_writes_a_png(tmp_path):
+    import analysis
+    matrix = analysis.per_game_matrix(games=5, turns=20, players=4, seed=1,
+                                      workers=1)
+    path = tmp_path / "group_gaps.png"
+    viz.chart_group_gaps(analysis.rank_with_gaps(matrix), path)
+    assert path.exists()
+    assert path.stat().st_size > 5000
+
+
 def test_render_all_creates_the_directory_and_all_four_outputs(tmp_path):
     out = tmp_path / "results"
     viz.render_all(fake_total(), out)

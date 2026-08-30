@@ -176,6 +176,11 @@ def chart_by_group(total, path):
 
     Both are shown because Brown and DarkBlue hold 3 properties while the
     other six hold 4 -- raw totals alone would answer "best group" wrongly.
+
+    This chart answers "how big"; it deliberately carries no error bars. Over
+    thousands of games the intervals are a fraction of a percent of the bar
+    height and would render as invisible ticks. chart_group_intervals is the
+    chart that answers "is the ranking real".
     """
     stats = group_stats(total)
     groups = [s["group"] for s in stats]
@@ -193,6 +198,101 @@ def chart_by_group(total, path):
     right.set_ylabel("Landings per property", color=SECONDARY_INK)
     for ax in (left, right):
         ax.tick_params(axis="x", rotation=45)
+    fig.tight_layout()
+    fig.savefig(path, dpi=150, facecolor=SURFACE)
+    plt.close(fig)
+
+
+def chart_group_intervals(stats, path):
+    """Each group's mean landings per property with its 95% interval.
+
+    Takes analysis.group_stats output (per-game means, not run totals) and
+    plots dots with whiskers rather than bars, so the y-axis is free to zoom
+    to the range the estimates actually occupy. That zoom is the whole point:
+    over thousands of games the intervals are far too small to see against a
+    zero-based bar, and it is exactly at this magnification that a genuine
+    gap becomes visibly distinct from a tie.
+
+    A dot plot may leave zero out; a bar chart may not, because bar LENGTH
+    encodes the value. Here position encodes it and length encodes only the
+    uncertainty, so the truncated axis is honest.
+    """
+    ordered = sorted(stats, key=lambda row: row["mean_per_property"])
+    labels = [row["group"] for row in ordered]
+    means = [row["mean_per_property"] for row in ordered]
+    low = [row["mean_per_property"] - row["ci_low"] for row in ordered]
+    high = [row["ci_high"] - row["mean_per_property"] for row in ordered]
+    positions = range(len(ordered))
+    fig, ax = plt.subplots(figsize=(10, 6))
+    _style_axes(fig, ax)
+    ax.xaxis.grid(True, color=GRIDLINE, linewidth=0.8)
+    ax.yaxis.grid(False)
+    for position, row in zip(positions, ordered):
+        ax.errorbar(
+            row["mean_per_property"], position,
+            xerr=[[row["mean_per_property"] - row["ci_low"]],
+                  [row["ci_high"] - row["mean_per_property"]]],
+            fmt="o", markersize=9, capsize=5,
+            color=GROUP_COLOURS[row["group"]],
+            ecolor=SECONDARY_INK, elinewidth=1.4,
+            # A surface ring keeps the pale groups readable on the surface.
+            markeredgecolor=SURFACE, markeredgewidth=1.5,
+        )
+    ax.set_yticks(list(positions))
+    ax.set_yticklabels(labels)
+    ax.set_xlabel("Mean landings per property, per game", color=SECONDARY_INK)
+    ax.set_title("Which colour group really wins\n"
+                 "Dots are the estimate; bars are the 95% interval",
+                 color=PRIMARY_INK, fontsize=14, pad=12, loc="left")
+    fig.tight_layout()
+    fig.savefig(path, dpi=150, facecolor=SURFACE)
+    plt.close(fig)
+
+
+def chart_group_gaps(ranked, path):
+    """Each rung of the group ranking, with the interval on the gap itself.
+
+    Takes analysis.rank_with_gaps output. Plotting the gap rather than the two
+    estimates is what makes a tie visible: an interval that crosses the zero
+    line is a rung the data cannot separate, however confidently the ranking
+    above it is ordered. On the estimates chart those same intervals are
+    smaller than the marker.
+    """
+    rungs = [row for row in ranked if row["gap_to_next"] is not None]
+    labels = [f"{row['group']} → {row['gap_to_next']['group_b']}"
+              for row in rungs]
+    gaps = [row["gap_to_next"] for row in rungs]
+    positions = list(range(len(rungs)))[::-1]
+    fig, ax = plt.subplots(figsize=(10, 6))
+    _style_axes(fig, ax)
+    ax.xaxis.grid(True, color=GRIDLINE, linewidth=0.8)
+    ax.yaxis.grid(False)
+    # Zero is the decision line, so it gets weight the gridlines do not.
+    ax.axvline(0, color=BASELINE, linewidth=1.4)
+    for position, row, gap in zip(positions, rungs, gaps):
+        settled = gap["significant"]
+        ax.errorbar(
+            gap["mean_diff"], position,
+            xerr=[[gap["mean_diff"] - gap["ci_low"]],
+                  [gap["ci_high"] - gap["mean_diff"]]],
+            fmt="o", markersize=7, capsize=5,
+            color=GROUP_COLOURS[row["group"]] if settled else MUTED_INK,
+            ecolor=SECONDARY_INK if settled else MUTED_INK, elinewidth=1.4,
+            markeredgecolor=SURFACE, markeredgewidth=1.2,
+        )
+        if not settled:
+            # Never colour-alone: the tie is labelled in words too.
+            ax.annotate("crosses zero — a tie",
+                        (gap["ci_high"], position), textcoords="offset points",
+                        xytext=(10, 0), va="center", fontsize=9,
+                        color=SECONDARY_INK)
+    ax.set_yticks(positions)
+    ax.set_yticklabels(labels)
+    ax.set_xlabel("Lead over the next group, landings per property per game",
+                  color=SECONDARY_INK)
+    ax.set_title("Is each rung of the ranking real?\n"
+                 "Paired per game; 95% interval on the gap",
+                 color=PRIMARY_INK, fontsize=14, pad=12, loc="left")
     fig.tight_layout()
     fig.savefig(path, dpi=150, facecolor=SURFACE)
     plt.close(fig)
